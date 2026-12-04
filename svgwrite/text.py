@@ -180,8 +180,19 @@ class TextArea(BaseElement, Transform, Presentation):
     The TextArea class wraps every text added by write() or writeline() as
     **tspan** element.
 
+    Repeated ``write()`` calls compose into the same TSpan/TBreak layout as a
+    single ``write()`` of the concatenated text: empty writes are ignored and
+    adjacent text runs with identical attributes are merged into one
+    **tspan**, so chunk boundaries do not change the generated node layout.
+    Runs with different styles or positioning attributes stay separate.
+
     """
     elementname = 'textArea'
+
+    # TSpan attributes that position character data; runs carrying them must
+    # not be merged, because concatenating their text would invalidate the
+    # per-character position lists.
+    _GEOMETRY_ATTRIBUTES = frozenset(('x', 'y', 'dx', 'dy', 'rotate'))
 
     def __init__(self, text=None, insert=None, size=None, **extra):
         super(TextArea, self).__init__(**extra)
@@ -198,21 +209,46 @@ class TextArea(BaseElement, Transform, Presentation):
         """ Set the line-spacing to *value*. """
         self['line-increment'] = value
 
+    def _add_text_run(self, text, extra):
+        """Add a text run as **tspan**, merging adjacent identical runs.
+
+        Several ``write()`` calls may split one logical line into multiple
+        chunks.  When the last child is a TSpan with exactly the same
+        attributes and neither run carries positioning attributes, append
+        the text to that TSpan instead of creating another node.  This keeps
+        the TSpan/TBreak sequence of repeated writes identical to a one-shot
+        write of the concatenated text.
+        """
+        run = TSpan(text, **extra)
+        previous = self.elements[-1] if self.elements else None
+        if (isinstance(previous, TSpan)
+                and not (set(run.attribs) & self._GEOMETRY_ATTRIBUTES)
+                and not (set(previous.attribs) & self._GEOMETRY_ATTRIBUTES)
+                and previous.attribs == run.attribs):
+            previous.text = '%s%s' % (previous.text, run.text)
+        else:
+            self.add(run)
+        return run
+
     def write(self, text, **extra):
         """
         Add text as **tspan** elements, with extra-params for the **tspan** element.
 
         Use the '\\\\n' character for line breaks.
+
+        An empty *text* is ignored and does not create an empty **tspan**.
         """
+        if text == '':
+            return
         if '\n' not in text:
-            self.add(TSpan(text, **extra))
+            self._add_text_run(text, extra)
         else:
             lines = text.split('\n')
             for line in lines[:-1]:
                 if line:  # no text between '\n'+
-                    self.add(TSpan(line, **extra))
+                    self._add_text_run(line, extra)
                 self.add(TBreak())
             # case "text\n" : last element is ''
             # case "texta\ntextb : last element is 'textb'
             if lines[-1]:
-                self.add(TSpan(lines[-1], **extra))
+                self._add_text_run(lines[-1], extra)
