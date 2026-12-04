@@ -24,7 +24,8 @@ set/get SVG attributes::
 
 """
 from urllib.request import urlopen
-from svgwrite.utils import font_mimetype, base64_data, find_first_url
+from svgwrite.fontregistry import FontRegistry
+from svgwrite.utils import font_mimetype, find_first_url
 from svgwrite.base import BaseElement
 from svgwrite.mixins import ViewBox, Transform, XLink
 from svgwrite.mixins import Presentation, Clipping
@@ -98,13 +99,6 @@ class Marker(BaseElement, ViewBox, Presentation):
             self['id'] = self.next_id()
 
 
-FONT_TEMPLATE = """@font-face{{ 
-    font-family: "{name}"; 
-    src: url("{data}"); 
-}}
-"""
-
-
 class SVG(Symbol):
     """ A SVG document fragment consists of any number of SVG elements contained
     within an **svg** element.
@@ -130,6 +124,9 @@ class SVG(Symbol):
             self['width'] = size[0]
             self['height'] = size[1]
 
+        # registry of embedded font resources, shared across all text nodes
+        # of this document; resources are de-duplicated by their bytes.
+        self.fonts = FontRegistry()
         self.defs = Defs(factory=self)  # defs container
         self.add(self.defs)  # add defs as first element
 
@@ -144,11 +141,28 @@ class SVG(Symbol):
     def embed_font(self, name, filename):
         """ Embed font as base64 encoded data from font file.
 
-        :param name: font name
+        Re-embedding the same font (identical file bytes) shares the already
+        embedded resource and does not create a duplicate ``@font-face``
+        style. Re-using the family `name` for a font with different bytes
+        raises :class:`ValueError` and leaves the document unchanged.
+
+        :param name: font family name
         :param filename: file name of local stored font
         """
-        data = open(filename, 'rb').read()
-        self._embed_font_data(name, data, font_mimetype(filename))
+        with open(filename, 'rb') as fp:
+            data = fp.read()
+        mimetype = font_mimetype(filename)
+        return self._embed_font_data(name, data, mimetype)
+
+    def embed_font_data(self, name, data, mimetype):
+        """ Embed font from raw `data` bytes (e.g. fonts supplied from an
+        offline store without a file on disk).
+
+        :param name: font family name
+        :param bytes data: raw font bytes
+        :param str mimetype: font MIME type, see :data:`svgwrite.utils.FONT_MIMETYPES`
+        """
+        return self._embed_font_data(name, data, mimetype)
 
     def embed_google_web_font(self, name, uri):
         """ Embed font as base64 encoded data acquired from google fonts.
@@ -165,8 +179,14 @@ class SVG(Symbol):
             self._embed_font_data(name, data, font_mimetype(font_url))
 
     def _embed_font_data(self, name, data, mimetype):
-        content = FONT_TEMPLATE.format(name=name, data=base64_data(data, mimetype))
-        self.embed_stylesheet(content)
+        # register first: on a name/resource conflict this raises before any
+        # style element is touched, so no half-finished style can remain.
+        resource, created = self.fonts.register(name, data, mimetype)
+        # only the first binding of a family name emits an @font-face block;
+        # repeated registration of the same font changes nothing.
+        if created:
+            self.embed_stylesheet(resource.css(name))
+        return resource
 
 
 class Use(BaseElement, Transform, XLink, Presentation):

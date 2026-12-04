@@ -2,6 +2,16 @@
 NEWS
 ====
 
+Unreleased
+----------
+
+* NEW: embedded font resource registry (`SVG.fonts`,
+  :class:`svgwrite.fontregistry.FontRegistry`): embedding the same font twice
+  shares one embedded resource, family names stay bound to the exact font
+  bytes, conflicting registrations fail atomically without leaving a
+  half-finished style, and new method `SVG.embed_font_data(name, data,
+  mimetype)` embeds fonts from raw bytes for offline use.
+
 Version 1.4.3 - 2022-07-14
 --------------------------
 

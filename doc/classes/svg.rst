@@ -8,6 +8,7 @@ SVG
 .. automethod:: svgwrite.container.SVG.__init__
 .. automethod:: svgwrite.container.SVG.embed_stylesheet
 .. automethod:: svgwrite.container.SVG.embed_font
+.. automethod:: svgwrite.container.SVG.embed_font_data
 .. automethod:: svgwrite.container.SVG.embed_google_web_font
 
 Attributes
@@ -20,6 +21,13 @@ Attributes
    adding SVG elements to *defs*::
 
      svgobject.defs.add(element)
+
+.. attribute:: SVG.fonts
+
+   :class:`svgwrite.fontregistry.FontRegistry` holding the embedded font
+   resources of this document. Fonts are de-duplicated by their bytes, so
+   embedding the same font again shares one resource instead of adding a
+   second payload.
 
 
 Parent Classes
