@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:ev="http://www.w3.org/2001/xml-events" xmlns:xlink="http://www.w3.org/1999/xlink" baseProfile="full" height="600" version="1.1" width="320">
+  <defs>
+    <path d="M -10 -8 L 10 0 L -10 8 Z" fill="black" id="arrow"/>
+  </defs>
+  <path d="M 40 120 A 110 60 0 0 1 260 120" fill="none" id="guide-fwd" stroke="#bbb" stroke-width="1"/>
+  <use id="fwd" xlink:href="#arrow">
+    <animateMotion begin="0s" calcMode="linear" dur="4s" fill="freeze" keyPoints="0;0.5;1" keyTimes="0;0.5;1" path="M 40 120 A 110 60 0 0 1 260 120" rotate="auto" xlink:href="#fwd"/>
+  </use>
+  <path d="M 260 220 A 110 60 0 0 0 40 220" fill="none" id="guide-rev" stroke="#bbb" stroke-width="1"/>
+  <use id="rev" xlink:href="#arrow">
+    <animateMotion begin="0s" calcMode="linear" dur="4s" fill="freeze" keyPoints="0;0.5;1" keyTimes="0;0.5;1" path="M 260 220 A 110 60 0 0 0 40 220" rotate="auto" xlink:href="#rev"/>
+  </use>
+  <path d="M 40 320 A 110 60 0 0 1 260 320" fill="none" id="guide-fwdrev" stroke="#bbb" stroke-width="1"/>
+  <use id="fwdrev" xlink:href="#arrow">
+    <animateMotion begin="0s" calcMode="linear" dur="4s" fill="freeze" keyPoints="0;0.5;1" keyTimes="0;0.5;1" path="M 40 320 A 110 60 0 0 1 260 320" rotate="auto-reverse" xlink:href="#fwdrev"/>
+  </use>
+  <path d="M 260 420 A 110 60 0 0 0 40 420" fill="none" id="guide-revrev" stroke="#bbb" stroke-width="1"/>
+  <use id="revrev" xlink:href="#arrow">
+    <animateMotion begin="0s" calcMode="linear" dur="4s" fill="freeze" keyPoints="0;0.5;1" keyTimes="0;0.5;1" path="M 260 420 A 110 60 0 0 0 40 420" rotate="auto-reverse" xlink:href="#revrev"/>
+  </use>
+  <path d="M 40 520 A 110 60 0 0 1 260 520" fill="none" id="guide-fixed" stroke="#bbb" stroke-width="1"/>
+  <use id="fixed" xlink:href="#arrow">
+    <animateMotion begin="0s" calcMode="linear" dur="4s" fill="freeze" keyPoints="0;0.5;1" keyTimes="0;0.5;1" path="M 40 520 A 110 60 0 0 1 260 520" rotate="90"/>
+  </use>
+</svg>
